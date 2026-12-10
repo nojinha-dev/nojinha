@@ -1,0 +1,53 @@
+name: Daily free Shorts
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Upload to YouTube? For first test leave unchecked."
+        type: boolean
+        default: false
+      privacy:
+        description: "Visibility for manual testing"
+        type: choice
+        options:
+          - private
+          - unlisted
+          - public
+        default: private
+  schedule:
+    - cron: '0 2 * * *' # UTC; 11:00 KST
+permissions:
+  contents: read
+concurrency:
+  group: youtube-daily-shorts
+  cancel-in-progress: false
+jobs:
+  generate:
+    if: github.event_name == 'workflow_dispatch' || vars.ENABLE_DAILY_SHORTS == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      YT_TOKEN_JSON: ${{ secrets.YT_TOKEN_JSON }}
+      EXPECTED_CHANNEL_ID: UCQBembD31jwbMXeXPNE4fug
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - name: Install software
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-cjk
+          python -m pip install -r requirements.txt
+      - name: Build three Shorts
+        env:
+          UPLOAD_MODE: ${{ github.event_name == 'schedule' && 'public' || (inputs.upload && inputs.privacy || 'none') }}
+        run: python main.py
+      - name: Upload preview artifacts
+        if: github.event_name == 'workflow_dispatch' && !inputs.upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-shorts
+          path: output/*.mp4
+          retention-days: 2
