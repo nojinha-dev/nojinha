@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+client_secret*.json
+youtube_token.json
+credentials.json
+output/
+*.mp4
+*.wav
